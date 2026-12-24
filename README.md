@@ -1,8 +1,7 @@
 # dsh-univ-math-exam-grader
 
 数学答卷自动阅卷的 **DeepSeek Harness (DSH) 插件**（v2.12.0，适用于大学与中学数学），
-由同名 Claude 插件 `univ-math-exam-grader` 改造而来：阅卷核心（本地 MCP Server、评分协议、
-提示词）原样保留，入口换成 DSH 的 bundle patch + skill 注册。
+阅卷核心由本地 MCP Server、评分协议与提示词组成，入口为 DSH 的 bundle patch + skill 注册。
 
 安装后 DSH 里多两样东西：
 
@@ -69,7 +68,5 @@ npm test        # node --test tests/*.test.mjs
 
 ## 说明
 
-- 本包是 DSH 入口（`index.js` + `cordis.patch.yml`）；原 Claude 插件的
-  `.claude-plugin/`、`manifest.json`、`.mcp.json` 等 Claude 专属文件不在本包内，
-  阅卷协议实质未改动，仅技能正文把工具名适配为 DSH 的 `mcp__univ-math-exam-grader__*` 形式。
+- 本包是 DSH 入口（`index.js` + `cordis.patch.yml`），工具名采用 DSH 的 `mcp__univ-math-exam-grader__*` 形式。
 - License: MIT。

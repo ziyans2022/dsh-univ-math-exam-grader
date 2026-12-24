@@ -1,0 +1,74 @@
+{
+  "bin": {
+    "univ-math-grader-mcp": "./dist/mcp/server.js",
+    "univ-math-grader-workbench": "./dist/workbench/server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@napi-rs/canvas": "^0.1.100",
+    "jpeg-js": "^0.4.4",
+    "mathjs": "^15.3.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "~4.10.38",
+    "pngjs": "^7.0.0",
+    "xlsx": "^0.18.5"
+  },
+  "description": "数学答卷自动阅卷 DeepSeek Harness 插件（适用于大学与中学数学）：注册 grade-university-exam 阅卷技能，并通过本地 MCP Server 提供答卷渲染、转写门禁、判分记录与成绩汇总工具。",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./mcp": "./dist/mcp/server.js",
+    "./package.json": "./package.json",
+    "./protocol": "./references/grading-protocol.md",
+    "./workbench": "./dist/workbench/server.js"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale",
+    "skills",
+    "dist",
+    "prompts",
+    "references",
+    "src",
+    "tsconfig.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "mcp",
+    "math",
+    "exam",
+    "grading",
+    "university",
+    "math-exam-grading",
+    "education"
+  ],
+  "license": "MIT",
+  "main": "index.js",
+  "name": "dsh-univ-math-exam-grader",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start:mcp": "node ./dist/mcp/server.js",
+    "test": "node --test tests/*.test.mjs",
+    "workbench": "node ./dist/workbench/server.js"
+  },
+  "type": "module",
+  "version": "2.12.0"
+}

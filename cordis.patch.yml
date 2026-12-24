@@ -1,0 +1,28 @@
+# dsh-univ-math-exam-grader bundle patch.
+#
+# 1) The plugin itself registers the grade-university-exam skill.
+# 2) The bundled local MCP server is mounted through dsh-mcp-client; its
+#    tools appear as mcp__univ-math-exam-grader__<tool>.
+#
+# The server script is resolved inside the profile's node_modules, where
+# `dsh plugin --profile <name> add dsh-univ-math-exam-grader` installs this
+# package. GRADER_ALLOWED_ROOTS defaults to ~/workspace and is overridden
+# by the same-named environment variable at DSH launch time
+# (comma/semicolon-separated absolute directories).
+- insert:
+    - id: dsh-univ-math-exam-grader
+      name: dsh-univ-math-exam-grader
+    - id: mcp-univ-math-exam-grader
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: univ-math-exam-grader
+        transport: stdio
+        # On-demand: keep the 19 tool schemas out of every request; the
+        # skill instructs the model to load them once per session via
+        # mcp__univ-math-exam-grader__load_tools.
+        toolLoading: on-demand
+        command: node
+        args: !!js "[ctx.get('profileContext').dir + '/node_modules/dsh-univ-math-exam-grader/dist/mcp/server.js']"
+        env:
+          GRADER_ALLOWED_ROOTS: !!js "process.env.GRADER_ALLOWED_ROOTS || (process.env.HOME + '/workspace')"
+        cwd: !!js process.cwd()

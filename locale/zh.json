@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "大学数学答卷阅卷",
+    "description": "注册 grade-university-exam 阅卷技能，并通过本地 MCP Server 提供答卷渲染、判分记录与成绩汇总工具。"
+  }
+}

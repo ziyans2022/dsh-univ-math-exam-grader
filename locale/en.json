@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "University Math Exam Grader",
+    "description": "Registers the grade-university-exam skill and mounts the local grading MCP server (rendering, grade records, final reports)."
+  }
+}

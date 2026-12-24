@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大学数学可视化阅卷工作台</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #182230;
+      --muted: #667085;
+      --border: #e4e7ec;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --ok: #067647;
+      --ok-bg: #ecfdf3;
+      --warn: #b54708;
+      --warn-bg: #fffaeb;
+      --err: #b42318;
+      --err-bg: #fef3f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, a.btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button:hover, a.btn:hover { filter: brightness(0.97); }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      padding: 16px 20px 8px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi .label { color: var(--muted); font-size: 12px; }
+    .kpi .val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 16px;
+      padding: 8px 20px 24px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .search { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+    .chips { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .chip {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      background: var(--card);
+    }
+    .chip.active { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
+    .student-list { max-height: 68vh; overflow-y: auto; }
+    .student-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .student-item:hover { background: #f9fafb; }
+    .student-item.active { background: var(--primary-soft); }
+    .student-item .meta { font-size: 12px; color: var(--muted); }
+    .badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      display: inline-block;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.err { background: var(--err-bg); color: var(--err); }
+    .badge.info { background: var(--primary-soft); color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: #f9fafb; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .section { padding: 14px; border-top: 1px solid var(--border); }
+    .bar-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
+    .bar-track { flex: 1; height: 8px; background: #eaecf0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--primary); }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(16, 24, 40, 0.4);
+      display: none; align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 12px; width: 420px; max-width: 92vw;
+      padding: 18px; box-shadow: 0 20px 40px rgba(16,24,40,0.2);
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
+    }
+    .dag-box {
+      background: #f9fafb; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; margin-top: 6px; font-size: 12px;
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>大学数学可视化阅卷工作台 <span id="courseTag" class="badge info"></span></h1>
+      <div id="folderPath" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="finalizeAll()">生成报告/分数表</button>
+      <a class="btn" href="/download/report.md">报告 md</a>
+      <a class="btn" href="/download/scores.xlsx">分数表 xlsx</a>
+      <a class="btn" href="/download/grade-records.json">JSON 账本</a>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">批改进度</div><div class="val" id="kpiProgress">-</div></div>
+    <div class="kpi"><div class="label">平均分 / 满分</div><div class="val" id="kpiMean">-</div></div>
+    <div class="kpi"><div class="label">最高 / 最低</div><div class="val" id="kpiRange">-</div></div>
+    <div class="kpi"><div class="label">待复核项</div><div class="val" id="kpiReview">-</div></div>
+    <div class="kpi"><div class="label">审计链状态</div><div class="val" id="kpiAudit">-</div></div>
+  </div>
+
+  <div class="layout">
+    <div class="panel">
+      <div style="padding:12px 14px;border-bottom:1px solid var(--border);">
+        <input id="searchInput" class="search" placeholder="搜索学号或姓名..." oninput="renderList()" />
+        <div class="chips">
+          <span class="chip active" data-filter="all" onclick="setFilter('all', this)">全部</span>
+          <span class="chip" data-filter="review" onclick="setFilter('review', this)">待复核</span>
+          <span class="chip" data-filter="history" onclick="setFilter('history', this)">有改判</span>
+        </div>
+      </div>
+      <div id="studentList" class="student-list"></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="panel">
+        <div class="panel-head">
+          <span id="detailTitle">请选择学生</span>
+          <span id="detailScore" style="font-size:14px;"></span>
+        </div>
+        <div id="detailBody" style="overflow-x:auto;">
+          <div style="padding:24px;color:var(--muted);">从左侧选择一名学生查看逐题证据、Proof DAG、Weakmap 与改判历史。</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">班级匿名错因聚合</div>
+        <div id="analyticsBox" class="section" style="border-top:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="overrideModal" class="modal-bg">
+    <div class="modal">
+      <h3 style="margin:0 0 12px;">人工复核 / 改判</h3>
+      <div class="field"><label>学生 / 题号</label><input id="ovTarget" disabled /></div>
+      <div class="field"><label>新得分</label><input id="ovScore" type="number" step="0.5" /></div>
+      <div class="field">
+        <label>新判定</label>
+        <select id="ovVerdict">
+          <option value="correct">对 (correct)</option>
+          <option value="partial">部分 (partial)</option>
+          <option value="wrong">错 (wrong)</option>
+          <option value="blank">空 (blank，自动归零)</option>
+          <option value="needs_human">待人工 (needs_human，不计总分)</option>
+        </select>
+      </div>
+      <div class="field"><label>改判理由（写入审计账本）</label><textarea id="ovReason" rows="2"></textarea></div>
+      <div class="field"><label>原卷证据（页码/区域）</label><input id="ovEvidence" placeholder="例：第2页第3题根号内为2" /></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button onclick="closeModal()">取消</button>
+        <button class="primary" onclick="submitOverride()">确认改判</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let DATA = null;
+    let FILTER = 'all';
+    let SELECTED_ID = null;
+    let OV_CTX = null;
+
+    function getCsrfToken() {
+      const m = document.querySelector('meta[name="csrf-token"]');
+      return m ? m.getAttribute('content') || '' : '';
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function evBadge(status) {
+      if (!status) return '';
+      if (status === 'symbolically_proved' || status === 'exact_certificate') return `<span class="badge ok">${esc(status)}</span>`;
+      if (status === 'numerically_supported' || status === 'undecided' || status === 'ocr_ambiguous') return `<span class="badge warn">${esc(status)}</span>`;
+      if (status === 'counterexample_found' || status === 'parse_error') return `<span class="badge err">${esc(status)}</span>`;
+      return `<span class="badge info">${esc(status)}</span>`;
+    }
+
+    async function loadData() {
+      const res = await fetch('/api/exam');
+      DATA = await res.json();
+      if (DATA.error) {
+        document.getElementById('detailBody').innerHTML = `<div style="padding:24px;color:var(--err);">${esc(DATA.error)}</div>`;
+        return;
+      }
+      document.getElementById('courseTag').textContent = DATA.courseHint || '大学数学';
+      document.getElementById('folderPath').textContent = DATA.folder;
+      document.getElementById('kpiProgress').textContent = `${DATA.progress.done}/${DATA.progress.total}`;
+      document.getElementById('kpiMean').textContent = `${DATA.stats.mean} / ${DATA.stats.full}`;
+      document.getElementById('kpiRange').textContent = `${DATA.stats.max} / ${DATA.stats.min}`;
+      document.getElementById('kpiReview').textContent = DATA.reviewQueue.length;
+      const ac = DATA.auditChain;
+      document.getElementById('kpiAudit').innerHTML = ac.valid
+        ? `<span class="badge ok">✓ 完整 (${ac.count})</span>`
+        : `<span class="badge err">✗ 异常 (${ac.corruptLines || 0}行)</span>`;
+
+      if (!SELECTED_ID && DATA.students.length) SELECTED_ID = DATA.students[0].id;
+      renderList();
+      renderDetail();
+      renderAnalytics();
+    }
+
+    function setFilter(f, el) {
+      FILTER = f;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      renderList();
+    }
+
+    function renderList() {
+      if (!DATA) return;
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const reviewSet = new Set(DATA.reviewQueue.map(s => (s.match(/\(([^)]+)\)/) || [])[1]));
+      const items = DATA.students.filter(s => {
+        if (q && !s.name.toLowerCase().includes(q) && !s.id.toLowerCase().includes(q)) return false;
+        if (FILTER === 'review' && !reviewSet.has(s.id)) return false;
+        if (FILTER === 'history' && !(s.history && s.history.length > 0)) return false;
+        return true;
+      });
+      document.getElementById('studentList').innerHTML = items.map(s => `
+        <div class="student-item ${s.id === SELECTED_ID ? 'active' : ''}" data-student-id="${esc(s.id)}">
+          <div>
+            <div><strong>${esc(s.name)}</strong> <span class="meta">${esc(s.id)}</span></div>
+            <div class="meta">第 ${esc(s.page || '?')} 页 ${reviewSet.has(s.id) ? '· <span style="color:var(--warn)">待复核</span>' : ''}</div>
+          </div>
+          <div><strong>${s.total}</strong><span class="meta">/${DATA.stats.full}</span></div>
+        </div>
+      `).join('') || '<div style="padding:16px;color:var(--muted);">无匹配学生</div>';
+    }
+
+    function selectStudent(id) {
+      SELECTED_ID = id;
+      renderList();
+      renderDetail();
+    }
+
+    function renderDetail() {
+      if (!DATA || !SELECTED_ID) return;
+      const s = DATA.students.find(x => x.id === SELECTED_ID);
+      if (!s) return;
+      document.getElementById('detailTitle').textContent = `${s.name}（${s.id}） · 第 ${s.page || '?'} 页`;
+      document.getElementById('detailScore').textContent = `总分：${s.total} / ${DATA.stats.full}`;
+      const rows = DATA.questions.map(q => {
+        const g = s.grades[q.id];
+        if (!g) return `<tr><td>${esc(q.id)}</td><td>—/${q.score}</td><td><span class="badge warn">未批</span></td><td></td><td></td><td></td></tr>`;
+        const dag = g.proof_dag ? `<div class="dag-box">Proof DAG: ${g.proof_dag.nodes?.length || 0} 节点 / ${g.proof_dag.edges?.length || 0} 边</div>` : '';
+        return `
+          <tr>
+            <td><strong>${esc(q.id)}</strong></td>
+            <td><strong>${g.verdict === 'needs_human' ? '待人工' : g.score}</strong>/${q.score || '?'}</td>
+            <td>${esc(g.verdict)}<br/>${evBadge(g.verification_status)}</td>
+            <td>${esc(g.answer || '')}</td>
+            <td>${esc(g.note || '')}${g.error_type ? ` <span class="badge warn">${esc(g.error_type)}</span>` : ''}${dag}</td>
+            <td><button class="ov-btn" data-student-id="${esc(s.id)}" data-q="${esc(q.id)}" data-score="${esc(g.score)}" data-verdict="${esc(g.verdict)}">改判</button></td>
+          </tr>
+        `;
+      }).join('');
+      const hist = (s.history && s.history.length)
+        ? `<div class="section"><strong>改判记录：</strong>${s.history.map(h => `<div>第${esc(h.q)}题 ${esc(h.from)} → ${esc(h.to)} ${h.evidence ? `（${esc(h.evidence)}）` : ''}</div>`).join('')}</div>`
+        : '';
+      document.getElementById('detailBody').innerHTML = `
+        <table>
+          <thead><tr><th>题</th><th>得分</th><th>判定 / 证据</th><th>学生答案</th><th>理由 / Proof DAG</th><th>操作</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>${hist}
+      `;
+    }
+
+    function renderAnalytics() {
+      const a = DATA.analytics;
+      if (!a || !a.totalErrors) {
+        document.getElementById('analyticsBox').innerHTML = '<span style="color:var(--muted);">暂无错因标注数据</span>';
+        return;
+      }
+      const mk = (title, map) => {
+        const entries = Object.entries(map).sort((x, y) => y[1] - x[1]);
+        if (!entries.length) return '';
+        const max = entries[0][1];
+        return `<div style="margin-bottom:10px;"><strong style="font-size:12px;">${title}</strong>` +
+          entries.map(([k, v]) => `
+            <div class="bar-row"><span style="width:120px;">${esc(k)}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/max*100)}%"></div></div>
+            <span>${v}</span></div>`).join('') + `</div>`;
+      };
+      document.getElementById('analyticsBox').innerHTML =
+        mk('错因类型 (type)', a.byType) + mk('认知阶段 (phase)', a.byPhase) + mk('错误性质 (nature)', a.byNature);
+    }
+
+    function openModal(sid, q, score, verdict) {
+      OV_CTX = { sid, q };
+      document.getElementById('ovTarget').value = `${sid} · 第 ${q} 题`;
+      document.getElementById('ovScore').value = score;
+      document.getElementById('ovVerdict').value = verdict;
+      document.getElementById('ovReason').value = '';
+      document.getElementById('ovEvidence').value = '';
+      document.getElementById('overrideModal').classList.add('open');
+    }
+    function closeModal() { document.getElementById('overrideModal').classList.remove('open'); }
+
+    async function submitOverride() {
+      const res = await fetch('/api/override', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken() },
+        body: JSON.stringify({
+          student_id: OV_CTX.sid,
+          q: OV_CTX.q,
+          score: Number(document.getElementById('ovScore').value),
+          verdict: document.getElementById('ovVerdict').value,
+          reason: document.getElementById('ovReason').value,
+          evidence: document.getElementById('ovEvidence').value,
+        }),
+      });
+      const out = await res.json();
+      if (!res.ok) return alert(out.error || '改判失败');
+      closeModal();
+      await loadData();
+    }
+
+    async function finalizeAll() {
+      const res = await fetch('/api/finalize', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': getCsrfToken() },
+      });
+      const out = await res.json();
+      if (!res.ok) return alert(out.error || '生成失败');
+      alert(`已生成：${out.reportPath}\n${out.scoresPath}\n${out.recordsPath}`);
+    }
+
+    // 统一事件委托：消除动态 inline onclick，防止学生 ID/题号注入 XSS
+    document.getElementById('studentList').addEventListener('click', (e) => {
+      const item = e.target.closest('.student-item');
+      if (item && item.dataset.studentId !== undefined) {
+        selectStudent(item.dataset.studentId);
+      }
+    });
+    document.getElementById('detailBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('.ov-btn');
+      if (btn) {
+        openModal(btn.dataset.studentId, btn.dataset.q, Number(btn.dataset.score || 0), btn.dataset.verdict);
+      }
+    });
+
+    loadData();
+  </script>
+</body>
+</html>

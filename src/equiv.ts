@@ -8,7 +8,7 @@
  *   - 结果只依赖输入，不做随机猜测；不等的判定必须给出反例点。
  *   - 采样点覆盖多段区间（含 (0,1)、负区间、大范围），定义域过窄时返回 undecided 而不是硬判。
  */
-import { derivative as mathDerivative, parse, simplify } from 'mathjs'
+import { derivative as mathDerivative, parse, simplify } from './safe-math.ts'
 import { matricesEqualRational, matrixRankRational, parseRationalMatrix } from './linalg.ts'
 
 export type EquivVerdict = 'equivalent' | 'not_equivalent' | 'undecided' | 'parse_error'

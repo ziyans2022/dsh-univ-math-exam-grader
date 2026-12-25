@@ -6,9 +6,9 @@
  *   - 所有外部调用均使用 execFile（禁止 shell 拼接），并设置严格超时。
  */
 import { execFile } from 'node:child_process';
-import { create, all } from 'mathjs';
+import { parse as safeParse, derivative as safeDerivative } from "./safe-math.js";
 import { checkEquivalence, toEvidenceStatus } from "./equiv.js";
-const math = create(all, {});
+const math = { parse: safeParse, derivative: safeDerivative };
 async function runExec(cmd, args, timeoutMs, input) {
     return new Promise((resolve, reject) => {
         const child = execFile(cmd, args, { timeout: timeoutMs, maxBuffer: 2 * 1024 * 1024 }, (err, stdout, stderr) => {

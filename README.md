@@ -1,6 +1,6 @@
 # dsh-univ-math-exam-grader
 
-数学答卷自动阅卷的 **DeepSeek Harness (DSH) 插件**（v2.12.0，适用于大学与中学数学），
+数学答卷自动阅卷的 **DeepSeek Harness (DSH) 插件**（v2.12.1，适用于大学与中学数学），
 阅卷核心由本地 MCP Server、评分协议与提示词组成，入口为 DSH 的 bundle patch + skill 注册。
 
 安装后 DSH 里多两样东西：
@@ -22,7 +22,7 @@
 ```bash
 dsh plugin --profile web add dsh-univ-math-exam-grader
 # 或从本地 tarball / 目录安装：
-dsh plugin --profile web add /path/to/dsh-univ-math-exam-grader-2.12.0.tgz
+dsh plugin --profile web add /path/to/dsh-univ-math-exam-grader-2.12.1.tgz
 ```
 
 headless profile 同理：`dsh plugin --profile headless add <包>`。

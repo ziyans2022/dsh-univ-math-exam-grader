@@ -6,10 +6,10 @@
  *   - 所有外部调用均使用 execFile（禁止 shell 拼接），并设置严格超时。
  */
 import { execFile } from 'node:child_process'
-import { create, all } from 'mathjs'
+import { parse as safeParse, derivative as safeDerivative } from './safe-math.ts'
 import { checkEquivalence, toEvidenceStatus, type EvidenceStatus } from './equiv.ts'
 
-const math = create(all, {})
+const math = { parse: safeParse, derivative: safeDerivative }
 
 export type ExternalBackend = 'sympy'
 

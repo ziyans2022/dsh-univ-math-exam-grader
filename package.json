@@ -11,7 +11,7 @@
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "~4.10.38",
     "pngjs": "^7.0.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "description": "数学答卷自动阅卷 DeepSeek Harness 插件（适用于大学与中学数学）：注册 grade-university-exam 阅卷技能，并通过本地 MCP Server 提供答卷渲染、转写门禁、判分记录与成绩汇总工具。",
   "devDependencies": {
@@ -43,8 +43,6 @@
     "dist",
     "prompts",
     "references",
-    "src",
-    "tsconfig.json",
     "README.md",
     "LICENSE"
   ],
@@ -70,5 +68,5 @@
     "workbench": "node ./dist/workbench/server.js"
   },
   "type": "module",
-  "version": "2.12.0"
+  "version": "2.12.1"
 }

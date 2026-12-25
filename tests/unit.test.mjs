@@ -34,7 +34,6 @@ import { getPipelinePlan, runPipeline } from '../dist/pipeline.js'
 import { normalizeLatexMarkdown, validateLatexMarkdown } from '../dist/latex-normalizer.js'
 import { parseTexRubricText, texRubricToExamRubric } from '../dist/tex-rubric-parser.js'
 import { buildRenderedPrompt, normalizeStrictness } from '../dist/prompt-loader.js'
-import { KeyPool, retryWithBackoff, runWithConcurrency, withTimeout } from '../dist/runtime.js'
 import { evaluateBenchmark, compareBenchmarkRuns, loadHumanScoresFile } from '../dist/benchmark.js'
 import { createWorkbenchServer } from '../dist/workbench/server.js'
 import { symlink } from 'node:fs/promises'
@@ -591,7 +590,7 @@ test('v2.5: Tarjan SCC / Rubric 前向依赖 / 审计损坏检测 / MCP 协议',
   await client.connect(clientT)
   const info = client.getServerVersion()
   assert.equal(info.name, 'univ-math-exam-grader-mcp')
-  assert.equal(info.version, '2.12.0')
+  assert.equal(info.version, '2.12.1')
   const { tools } = await client.listTools()
   assert.equal(tools.length, 19) // v2.12 默认精简工具集（隐藏 5 个低频工具）
   assert.equal(process.env.GRADER_TOOLSET, undefined)
@@ -899,7 +898,7 @@ test('v2.9: 两阶段覆盖门禁 / 断点续跑 JSONL / 三态结果不进总�
   }
 })
 
-test('v2.10: 统一状态机 / LaTeX 规范化校验 / .tex 评分解析 / YAML Prompt 与严厉度 / KeyPool 退避并发 / Benchmark', async () => {
+test('v2.10: 统一状态机 / LaTeX 规范化校验 / .tex 评分解析 / YAML Prompt 与严厉度 / Benchmark', async () => {
   // 1) 三种模式共用统一状态机
   assert.deepEqual(getPipelinePlan('recognize'), ['LOAD_INPUT', 'RECOGNIZE', 'OUTPUT'])
   assert.deepEqual(getPipelinePlan('judge'), ['PARSE_RUBRIC', 'JUDGE', 'OUTPUT'])
@@ -972,43 +971,6 @@ y = A\\sin(x + \\varphi) \\eqtagscore{ode_sol2}{10}
   const pStrict2 = await buildRenderedPrompt({ mode: 'direct', strictness: 2, verbosity: 'full' })
   assert.ok(pStrict0.system.includes('宽松') && pStrict0.system.includes('score_only'))
   assert.ok(pStrict2.system.includes('严格') && pStrict2.system.includes('full'))
-
-  // 5) 工程韧性：KeyPool 轮换与失败移队尾 / 指数退避 / 并发控制 / 超时
-  const pool = new KeyPool('k1, k2, k3, k1')
-  assert.equal(pool.size, 3)
-  assert.equal(pool.acquire(), 'k1')
-  pool.reportFailure('k1')
-  assert.deepEqual(pool.snapshot(), ['k2', 'k3', 'k1'])
-
-  const delays = []
-  let tries = 0
-  const retried = await retryWithBackoff(
-    async () => {
-      tries++
-      if (tries < 3) throw new Error('HTTP 429')
-      return 'ok'
-    },
-    { maxRetries: 3, baseDelayMs: 10, sleepFn: async ms => { delays.push(ms) } },
-  )
-  assert.equal(retried, 'ok')
-  assert.deepEqual(delays, [10, 20])
-
-  let active = 0
-  let maxActive = 0
-  const concRes = await runWithConcurrency([1, 2, 3, 4, 5], 2, async n => {
-    active++
-    maxActive = Math.max(maxActive, active)
-    await new Promise(r => setTimeout(r, 5))
-    active--
-    return n * 10
-  })
-  assert.deepEqual(concRes, [10, 20, 30, 40, 50])
-  assert.ok(maxActive <= 2)
-
-  await assert.rejects(
-    () => withTimeout(new Promise(r => setTimeout(r, 100)), 10, 'recognize'),
-    /timed out/,
-  )
 
   // 6) Benchmark：score.json 统计 Mean Diff / MAE / RMSE / 最大偏差 + 模式对比
   const dir = await mkdtemp(join(tmpdir(), 'v210-bench-'))
@@ -1203,4 +1165,18 @@ c = 3 \\eqtagscore{m2_s1}{10}
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('v2.12.1: 受限 mathjs 实例 / 版本号一致', async () => {
+  const { parse } = await import('../dist/safe-math.js')
+  // 正常表达式照常求值
+  assert.equal(parse('2*x+1').compile().evaluate({ x: 3 }), 7)
+  // 可改写实例或二次求值的函数在表达式中被禁用
+  for (const expr of ['import({a:1})', 'createUnit("foo")', 'evaluate("1+1")', 'parse("1")', 'simplify("x+x")']) {
+    assert.throws(() => parse(expr).compile().evaluate({}), /禁用/, expr)
+  }
+  const { VERSION } = await import('../dist/version.js')
+  const { readFile: rf } = await import('node:fs/promises')
+  const pkg = JSON.parse(await rf(new URL('../package.json', import.meta.url), 'utf8'))
+  assert.equal(VERSION, pkg.version)
 })

@@ -68,5 +68,10 @@
     "workbench": "node ./dist/workbench/server.js"
   },
   "type": "module",
-  "version": "2.12.1"
+  "version": "2.12.2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ziyans2022/dsh-univ-math-exam-grader.git"
+  },
+  "homepage": "https://github.com/ziyans2022/dsh-univ-math-exam-grader#readme"
 }
